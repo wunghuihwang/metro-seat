@@ -4,7 +4,8 @@
 매일 반복되는 지옥철 속에서  
 조금이라도 편하게 앉아가고 싶은 사람들을 위해 만든 PWA 기반 웹앱입니다.
 
-사용자가 직접  
+사용자가 직접
+
 - 어느 역에서 내리는지
 - 어느 칸에 앉아있는지
 - 어느 호선 / 행선지인지
@@ -66,11 +67,11 @@ src/
  ├─ shared/
  ├─ store/
 ```
+
 - 기능 단위 구분(auth, metro, notification 같은 것들)
 - 공통 shared 분리
 
 ---
-
 
 ## 실행방법
 
@@ -78,6 +79,7 @@ src/
 npm install
 npm run dev
 ```
+
 ---
 
 ## 환경변수
@@ -89,4 +91,22 @@ NEXT_PUBLIC_FIREBASE_PROJECT_ID=
 NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=
 NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
 NEXT_PUBLIC_FIREBASE_APP_ID=
+```
+
+## Netlify 배포
+
+```bash
+NEXT_PUBLIC_FIREBASE_API_KEY=
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
+NEXT_PUBLIC_FIREBASE_APP_ID=
+```
+
+빌드 설정은 `netlify.toml`에 고정되어 있습니다.
+
+```bash
+Build command: npm run build
+Publish directory: .next
 ```
