@@ -4,92 +4,92 @@ import {
     collection,
     deleteDoc,
     doc,
-    getDoc,
     getDocs,
     query,
     serverTimestamp,
-    setDoc,
+    Timestamp,
     where,
 } from 'firebase/firestore'
+import type { SeatReport, StationAlert } from './types'
 
-// 평점 저장
-export const setRating = async (
-    userId: string,
-    movieId: number,
-    rating: number
-) => {
-    const ref = doc(db, 'ratings', `${userId}_${movieId}`)
+export const SEAT_REPORT_TTL_MINUTES = 10
 
-    await setDoc(ref, {
-        userId,
-        movieId,
-        rating,
+export type CreateSeatReportInput = Omit<SeatReport, 'id' | 'createdAt' | 'expiresAt'>
+
+const isActiveSeatReport = (report: SeatReport) => {
+    if (!report.expiresAt) return true
+
+    const expiresAt =
+        report.expiresAt instanceof Date
+            ? report.expiresAt
+            : report.expiresAt.toDate()
+
+    return expiresAt.getTime() > Date.now()
+}
+
+const toSeatReport = (snapshotDoc: { id: string; data: () => object }) => ({
+    id: snapshotDoc.id,
+    ...snapshotDoc.data(),
+}) as SeatReport
+
+export const addSeatReport = async (input: CreateSeatReportInput) => {
+    const expiresAt = Timestamp.fromDate(
+        new Date(Date.now() + SEAT_REPORT_TTL_MINUTES * 60 * 1000)
+    )
+
+    return await addDoc(collection(db, 'seatReports'), {
+        ...input,
         createdAt: serverTimestamp(),
+        expiresAt,
     })
 }
 
-// 내 평점
-export const getMyRating = async (userId: string, movieId: number) => {
-    const ref = doc(db, 'ratings', `${userId}_${movieId}`)
-    const snap = await getDoc(ref)
-    return snap.exists() ? snap.data() : null
+export const deleteSeatReport = async (id: string) => {
+    await deleteDoc(doc(db, 'seatReports', id))
 }
 
-// 리뷰 작성
-export const addReview = async (
-    userId: string,
-    movieId: number,
-    content: string
-) => {
-    return await addDoc(collection(db, 'reviews'), {
-        userId,
-        movieId,
-        content,
-        createdAt: serverTimestamp(),
-    })
-}
-
-// 리뷰 삭제
-export const deleteReview = async (id: string) => {
-    console.log(id)
-    await deleteDoc(doc(db, 'reviews', id))
-}
-
-// 좋아요 토글
-export const toggleFavorite = async (
-    userId: string,
-    movieId: number,
-    isLiked: boolean
-) => {
-
-    console.log(`${userId}_${movieId}`)
-    const ref = doc(db, 'favorites', `${userId}_${movieId}`)
-
-    if (isLiked) {
-        console.log('1')
-        await deleteDoc(ref)
-    } else {
-        console.log('2')
-        await setDoc(ref, {
-            userId,
-            movieId,
-            createdAt: serverTimestamp(),
-        })
-    }
-}
-
-// 좋아요 상태
-export const getFavorite = async (userId: string, movieId: number) => {
-    const ref = doc(db, 'favorites', `${userId}_${movieId}`)
-    const snap = await getDoc(ref)
-    return snap.exists()
-}
-
-// 리뷰 목록
-export const getReviews = async (movieId: number) => {
+export const getSeatReportsByLine = async (lineId: number) => {
     const q = query(
-        collection(db, 'reviews'),
-        where('movieId', '==', movieId)
+        collection(db, 'seatReports'),
+        where('lineId', '==', lineId)
+    )
+
+    const snap = await getDocs(q)
+
+    return snap.docs
+        .map(toSeatReport)
+        .filter(isActiveSeatReport)
+}
+
+export const getActiveSeatReports = async () => {
+    const snap = await getDocs(collection(db, 'seatReports'))
+
+    return snap.docs
+        .map(toSeatReport)
+        .filter(isActiveSeatReport)
+}
+
+export const addStationAlert = async (
+    userId: string,
+    stationName: string,
+    lineId?: number
+) => {
+    return await addDoc(collection(db, 'stationAlerts'), {
+        userId,
+        stationName,
+        lineId: lineId ?? null,
+        createdAt: serverTimestamp(),
+    })
+}
+
+export const deleteStationAlert = async (id: string) => {
+    await deleteDoc(doc(db, 'stationAlerts', id))
+}
+
+export const getMyStationAlerts = async (userId: string) => {
+    const q = query(
+        collection(db, 'stationAlerts'),
+        where('userId', '==', userId)
     )
 
     const snap = await getDocs(q)
@@ -97,26 +97,5 @@ export const getReviews = async (movieId: number) => {
     return snap.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
-    }))
-}
-
-// 내가 좋아요 한 영화 ID 목록 가져오기
-export const getMyAllFavorites = async (userId: string) => {
-    const q = query(collection(db, 'favorites'), where('userId', '==', userId));
-    const snap = await getDocs(q);
-    return snap.docs.map(doc => doc.data().movieId);
-}
-
-// 내가 쓴 모든 리뷰 가져오기
-export const getMyAllReviews = async (userId: string) => {
-    const q = query(collection(db, 'reviews'), where('userId', '==', userId));
-    const snap = await getDocs(q);
-    return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-}
-
-// 내가 준 모든 평점 가져오기
-export const getMyAllRatings = async (userId: string) => {
-    const q = query(collection(db, 'ratings'), where('userId', '==', userId));
-    const snap = await getDocs(q);
-    return snap.docs.map(doc => doc.data());
+    })) as StationAlert[]
 }

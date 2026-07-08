@@ -1,8 +1,14 @@
 'use client'
 
+import {
+    useAddStationAlert,
+    useMyStationAlerts,
+} from '@/entities/metro/queries';
 import { useDebounce } from '@/shared/hooks/useDebounce';
+import { useAuthStore } from '@/store/useAuthStore';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import toast from 'react-hot-toast';
 
 // 지하철 노선 데이터
 const subwayLines = [
@@ -133,18 +139,49 @@ const subwayLines = [
     }
 ]
 
+type SelectedStation = {
+    key: string
+    lineId: number
+    lineName: string
+    stationName: string
+}
+
+const getStationKey = (lineId: number, stationName: string) => `${lineId}:${stationName}`
+
 export default function Home() {
-    const router = useRouter();
+    const router = useRouter()
+    const user = useAuthStore((s) => s.user)
     const [query, setQuery] = useState('')
     const debouncedQuery = useDebounce(query)
-    const [selectedStations, setSelectedStations] = useState<string[]>([])
+    const [selectedStationKeys, setSelectedStationKeys] = useState<string[]>([])
     const [expandedLines, setExpandedLines] = useState<number[]>([]) 
+    const { data: stationAlerts = [] } = useMyStationAlerts(user?.uid)
+    const { mutateAsync: addStationAlert, isPending: isSavingAlerts } = useAddStationAlert(user?.uid)
 
-    const toggleStation = (station: string) => {
-        setSelectedStations(prev => 
-            prev.includes(station) 
-                ? prev.filter(s => s !== station)
-                : [...prev, station]
+    const selectedStations = selectedStationKeys
+        .map((key) => {
+            const [lineIdText, stationName] = key.split(':')
+            const lineId = Number(lineIdText)
+            const line = subwayLines.find((item) => item.id === lineId)
+
+            if (!line || !stationName) return null
+
+            return {
+                key,
+                lineId,
+                lineName: line.name,
+                stationName,
+            }
+        })
+        .filter((station): station is SelectedStation => station !== null)
+
+    const toggleStation = (lineId: number, station: string) => {
+        const stationKey = getStationKey(lineId, station)
+
+        setSelectedStationKeys(prev => 
+            prev.includes(stationKey) 
+                ? prev.filter(s => s !== stationKey)
+                : [...prev, stationKey]
         )
     }
 
@@ -156,19 +193,53 @@ export default function Home() {
         )
     }
 
-    const selectAllInLine = (stations: string[]) => {
-        const allSelected = stations.every(s => selectedStations.includes(s))
+    const selectAllInLine = (lineId: number, stations: string[]) => {
+        const stationKeys = stations.map((station) => getStationKey(lineId, station))
+        const allSelected = stationKeys.every((stationKey) => selectedStationKeys.includes(stationKey))
+
         if (allSelected) {
-            setSelectedStations(prev => prev.filter(s => !stations.includes(s)))
+            setSelectedStationKeys(prev => prev.filter(s => !stationKeys.includes(s)))
         } else {
-            setSelectedStations(prev => [...new Set([...prev, ...stations])])
+            setSelectedStationKeys(prev => [...new Set([...prev, ...stationKeys])])
         }
+    }
+
+    const handleSaveAlerts = async () => {
+        if (!user) {
+            toast.error('로그인이 필요합니다')
+            router.push('/login')
+            return
+        }
+
+        const existingAlertKeys = new Set(
+            stationAlerts.map((alert) => getStationKey(alert.lineId ?? 0, alert.stationName))
+        )
+        const newAlerts = selectedStations.filter(
+            (station) => !existingAlertKeys.has(getStationKey(station.lineId, station.stationName))
+        )
+
+        if (newAlerts.length === 0) {
+            toast('이미 저장된 알림입니다')
+            return
+        }
+
+        await Promise.all(
+            newAlerts.map((station) =>
+                addStationAlert({
+                    stationName: station.stationName,
+                    lineId: station.lineId,
+                })
+            )
+        )
+
+        toast.success(`${newAlerts.length}개 역 알림을 저장했습니다`)
+        setSelectedStationKeys([])
     }
 
     const filteredLines = subwayLines.map(line => ({
         ...line,
         stations: line.stations.filter(station => 
-            station.toLowerCase().includes(query.toLowerCase())
+            station.toLowerCase().includes(debouncedQuery.toLowerCase())
         )
     })).filter(line => line.stations.length > 0)
 
@@ -236,7 +307,7 @@ export default function Home() {
                                 {selectedStations.length}개 역 선택됨
                             </span>
                             <button
-                                onClick={() => setSelectedStations([])}
+                                onClick={() => setSelectedStationKeys([])}
                                 className="text-sm text-blue-600 hover:text-blue-800 font-medium"
                             >
                                 전체 해제
@@ -250,7 +321,9 @@ export default function Home() {
                         {filteredLines.map(line => {
                             const isExpanded = expandedLines.includes(line.id)
                             const lineStations = line.stations
-                            const selectedCount = lineStations.filter(s => selectedStations.includes(s)).length
+                            const selectedCount = lineStations.filter(s =>
+                                selectedStationKeys.includes(getStationKey(line.id, s))
+                            ).length
                             const allSelected = lineStations.length > 0 && selectedCount === lineStations.length
 
                             return (
@@ -277,11 +350,20 @@ export default function Home() {
                                             <button
                                                 onClick={(e) => {
                                                     e.stopPropagation()
-                                                    selectAllInLine(lineStations)
+                                                    selectAllInLine(line.id, lineStations)
                                                 }}
                                                 className="text-sm text-blue-600 hover:text-blue-800 font-medium px-3 py-1 hover:bg-blue-50 rounded-lg transition-colors"
                                             >
                                                 {allSelected ? '전체 해제' : '전체 선택'}
+                                            </button>
+                                            <button
+                                                onClick={(e) => {
+                                                    e.stopPropagation()
+                                                    router.push(`/metro/${line.id}`)
+                                                }}
+                                                className="text-sm text-gray-700 hover:text-gray-900 font-medium px-3 py-1 hover:bg-gray-100 rounded-lg transition-colors"
+                                            >
+                                                제보하기
                                             </button>
                                             <svg 
                                                 className={`w-5 h-5 text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
@@ -305,8 +387,8 @@ export default function Home() {
                                                     >
                                                         <input
                                                             type="checkbox"
-                                                            checked={selectedStations.includes(station)}
-                                                            onChange={() => toggleStation(station)}
+                                                            checked={selectedStationKeys.includes(getStationKey(line.id, station))}
+                                                            onChange={() => toggleStation(line.id, station)}
                                                             className="w-5 h-5 rounded border-gray-300 text-blue-600 focus:ring-2 focus:ring-blue-500 cursor-pointer"
                                                         />
                                                         <span className="text-sm text-gray-700 group-hover:text-gray-900">
@@ -323,22 +405,28 @@ export default function Home() {
                     </div>
 
                     {/* 검색 결과 없음 */}
-                    {query && filteredLines.length === 0 && (
+                    {debouncedQuery && filteredLines.length === 0 && (
                         <div className="bg-white rounded-2xl shadow-md border border-gray-100 p-12 text-center">
                             <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
                                 <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                 </svg>
                             </div>
-                            <p className="text-gray-500">"{query}"에 대한 검색 결과가 없습니다</p>
+                            <p className="text-gray-500">
+                                &quot;{debouncedQuery}&quot;에 대한 검색 결과가 없습니다
+                            </p>
                         </div>
                     )}
 
                     {/* 저장 버튼 */}
                     {selectedStations.length > 0 && (
                         <div className="fixed bottom-6 left-0 right-0 px-6 max-w-4xl mx-auto">
-                            <button className="w-full bg-linear-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-semibold py-4 rounded-2xl shadow-lg hover:shadow-xl transition-all">
-                                {selectedStations.length}개 역 알림 설정
+                            <button
+                                onClick={handleSaveAlerts}
+                                disabled={isSavingAlerts}
+                                className="w-full bg-linear-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 disabled:from-gray-300 disabled:to-gray-400 text-white font-semibold py-4 rounded-2xl shadow-lg hover:shadow-xl transition-all"
+                            >
+                                {isSavingAlerts ? '저장 중...' : `${selectedStations.length}개 역 알림 설정`}
                             </button>
                         </div>
                     )}

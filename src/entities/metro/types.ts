@@ -1,13 +1,24 @@
-export type Movie = {
-    id: number
-    title: string
-    poster_path: string | null
-    vote_average: number
-    release_date: string | null
+import type { Timestamp } from 'firebase/firestore'
+
+export type FirestoreDate = Timestamp | Date | null
+
+export type SeatReport = {
+    id: string
+    userId: string
+    lineId: number
+    direction: string
+    carNumber: string
+    seatPosition: string
+    exitStation: string
+    note?: string
+    createdAt?: FirestoreDate
+    expiresAt?: FirestoreDate
 }
 
-export type MovieResponse = {
-    page: number
-    results: Movie[]
-    total_pages: number
+export type StationAlert = {
+    id: string
+    userId: string
+    stationName: string
+    lineId?: number | null
+    createdAt?: FirestoreDate
 }

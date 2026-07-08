@@ -1,22 +1,38 @@
-"use client"
-
-import Header from "@/shared/ui/Header";
-import { usePathname } from "next/navigation";
+import type { Metadata, Viewport } from "next";
+import ClientShell from "./client-shell";
 import "./globals.css";
-import Providers from './providers';
+
+export const metadata: Metadata = {
+    applicationName: "Metro Seat",
+    title: {
+        default: "Metro Seat",
+        template: "%s | Metro Seat",
+    },
+    description: "출퇴근길 지하철 빈자리 제보와 내 역 알림을 관리하는 PWA",
+    appleWebApp: {
+        capable: true,
+        statusBarStyle: "default",
+        title: "Metro Seat",
+    },
+    formatDetection: {
+        telephone: false,
+    },
+};
+
+export const viewport: Viewport = {
+    themeColor: "#2563eb",
+    width: "device-width",
+    initialScale: 1,
+    viewportFit: "cover",
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-    const pathname = usePathname()
-
-    const hideHeader = pathname === '/login'
-
     return (
         <html lang="ko">
             <body>
-                <Providers>
-                    {!hideHeader && <Header />}
+                <ClientShell>
                     {children}
-                </Providers>
+                </ClientShell>
             </body>
         </html>
     )

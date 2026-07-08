@@ -29,7 +29,7 @@ export default function SignupPage() {
             setError('')
             await signUpWithEmail(email, password)
             router.push('/')
-        } catch (e: any) {
+        } catch {
             setError('이미 존재하는 이메일이거나 가입 형식이 올바르지 않습니다.')
         } finally {
             setLoading(false)
@@ -37,36 +37,35 @@ export default function SignupPage() {
     }
 
     return (
-        <div className="relative min-h-screen w-full flex items-center justify-center bg-black overflow-hidden">
-            <div 
-                className="absolute inset-0 z-0 opacity-30"
-                style={{
-                    backgroundImage: 'url("https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?q=80&w=2070&auto=format&fit=crop")',
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
-                }}
-            >
-                <div className="absolute inset-0 bg-linear-to-b from-black via-transparent to-black" />
-            </div>
+        <div className="relative min-h-screen w-full flex items-center justify-center bg-linear-to-br from-blue-50 via-white to-indigo-50 overflow-hidden">
+            <div className="absolute inset-0 opacity-[0.03]" style={{
+                backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%234F46E5' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
+            }} />
 
-            <div className="relative z-10 w-full max-w-md p-10 bg-[#141414]/90 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl mx-4">
+            <div className="relative z-10 w-full max-w-md p-10 bg-white border border-gray-100 rounded-2xl shadow-xl mx-4">
                 <div className="text-center mb-8">
-                    <h1 className="text-3xl font-bold text-white mb-2 font-serif tracking-tight">Create Account</h1>
-                    <p className="text-gray-400 text-sm">MOVIE FLIX의 회원이 되어 취향을 기록해보세요.</p>
+                    <div className="inline-flex items-center justify-center w-16 h-16 bg-linear-to-br from-blue-500 to-indigo-600 rounded-2xl shadow-lg mb-4">
+                        <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </div>
+                    <h1 className="text-3xl font-bold text-gray-900 mb-2">Metro 시작하기</h1>
+                    <p className="text-gray-500 text-sm">내 출퇴근길 좌석 알림과 제보를 관리하세요.</p>
                 </div>
 
                 <div className="flex flex-col gap-4">
                     {/* 에러 피드백 */}
                     {error && (
-                        <div className="bg-red-500/10 border border-red-500/50 text-red-500 text-xs p-3 rounded-md animate-pulse">
+                        <div className="bg-red-50 border border-red-200 text-red-600 text-xs p-3 rounded-xl">
                             {error}
                         </div>
                     )}
 
                     <div className="space-y-1">
-                        <label className="text-xs text-gray-500 ml-1">이메일</label>
+                        <label className="text-sm font-medium text-gray-700 ml-1">이메일</label>
                         <input
-                            className="w-full bg-[#2b2b2b] text-white border-none rounded-md p-3 focus:ring-2 focus:ring-red-600 outline-none transition-all placeholder:text-gray-600"
+                            className="w-full bg-gray-50 text-gray-900 border border-gray-200 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-gray-400"
                             placeholder="example@email.com"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
@@ -74,9 +73,9 @@ export default function SignupPage() {
                     </div>
 
                     <div className="space-y-1">
-                        <label className="text-xs text-gray-500 ml-1">비밀번호</label>
+                        <label className="text-sm font-medium text-gray-700 ml-1">비밀번호</label>
                         <input
-                            className="w-full bg-[#2b2b2b] text-white border-none rounded-md p-3 focus:ring-2 focus:ring-red-600 outline-none transition-all placeholder:text-gray-600"
+                            className="w-full bg-gray-50 text-gray-900 border border-gray-200 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-gray-400"
                             type="password"
                             placeholder="6자리 이상"
                             value={password}
@@ -85,9 +84,9 @@ export default function SignupPage() {
                     </div>
 
                     <div className="space-y-1">
-                        <label className="text-xs text-gray-500 ml-1">비밀번호 확인</label>
+                        <label className="text-sm font-medium text-gray-700 ml-1">비밀번호 확인</label>
                         <input
-                            className="w-full bg-[#2b2b2b] text-white border-none rounded-md p-3 focus:ring-2 focus:ring-red-600 outline-none transition-all placeholder:text-gray-600"
+                            className="w-full bg-gray-50 text-gray-900 border border-gray-200 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-gray-400"
                             type="password"
                             placeholder="한 번 더 입력"
                             value={confirmPassword}
@@ -98,17 +97,17 @@ export default function SignupPage() {
                     <button 
                         onClick={handleSignup} 
                         disabled={loading}
-                        className="w-full bg-red-600 hover:bg-red-700 disabled:bg-red-900 text-white font-bold py-3 rounded-md mt-4 transition-all"
+                        className="w-full bg-linear-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 disabled:from-gray-300 disabled:to-gray-400 text-white font-bold py-3 rounded-xl mt-4 transition-all shadow-md"
                     >
                         {loading ? '처리 중...' : '회원가입'}
                     </button>
 
-                    <div className="text-center mt-6 border-t border-gray-800 pt-6">
-                        <p className="text-gray-500 text-sm">
+                    <div className="text-center mt-6 border-t border-gray-100 pt-6">
+                        <p className="text-gray-600 text-sm">
                             이미 회원이신가요? 
                             <button 
                                 onClick={() => router.push('/login')} 
-                                className="text-white font-bold ml-2 hover:underline"
+                                className="text-blue-600 font-bold ml-2 hover:underline"
                             >
                                 로그인하기
                             </button>
